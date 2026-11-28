@@ -712,7 +712,8 @@ class LipsyncFrame:
         mw.volume_slider.setEnabled(enabled)
         mw.action_save.setEnabled(enabled)
         mw.action_save_as.setEnabled(enabled)
-        mw.menu_edit.setEnabled(enabled)
+        mw.menu_edit.setEnabled(True)  # Preferences must remain available without a document.
+        mw.action_cut.setEnabled(enabled)
         mw.action_play.setEnabled(enabled)
         mw.action_stop.setEnabled(enabled)
         mw.action_zoom_in.setEnabled(enabled)
