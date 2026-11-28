@@ -598,6 +598,10 @@ class LipsyncFrame:
         self.doc.fps = self.config.get_fps()
         self.doc.open_audio(path)
         if self.doc.sound is None:
+            detail = getattr(self.doc, "sound_error", "") or self.translator.translate(
+                "LipsyncFrame", "The audio format or audio decoder is not supported on this system.")
+            self.show_error_dialog(self.translator.translate(
+                "LipsyncFrame", "Could not load the audio file.\n\n{}").format(detail))
             self.doc = None
             return
         if len(self.doc.project_node.children) < 1:
@@ -752,7 +756,13 @@ class LipsyncFrame:
             self.main_window.action_play.setEnabled(False)
             self.main_window.action_stop.setEnabled(True)
             self.doc.sound.set_cur_time(0)
-            self.doc.sound.play(False)
+            if not self.doc.sound.play(False):
+                self.main_window.action_play.setEnabled(True)
+                self.main_window.action_stop.setEnabled(False)
+                detail = getattr(self.doc.sound, "output_error", "") or self.translator.translate(
+                    "LipsyncFrame", "No usable audio output device was found.")
+                self.main_window.statusbar.showMessage(detail, 8000)
+                return
             # self.doc.sound.play_segment(0, self.doc.sound.Duration())
             self.timer = QtCore.QTimer()
             self.main_window.waveform_view.temp_play_marker.setVisible(True)

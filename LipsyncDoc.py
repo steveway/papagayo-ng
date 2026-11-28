@@ -170,6 +170,7 @@ class LipsyncDoc:
         self.soundDuration = 72
         self.soundPath = ""
         self.sound = None
+        self.sound_error = ""
         self.voices = []
         self.current_voice = None
         self.language_manager = langman
@@ -252,7 +253,14 @@ class LipsyncDoc:
             del self.sound
             self.sound = None
         self.soundPath = path
-        self.sound = SoundPlayer.SoundPlayer(self.soundPath, self.parent, self.fps)
+        self.sound_error = ""
+        try:
+            self.sound = SoundPlayer.SoundPlayer(self.soundPath, self.parent, self.fps)
+        except Exception as exc:
+            self.sound_error = str(exc)
+            logging.exception("Could not load audio file %s", path)
+            self.sound = None
+            return
         if self.sound.IsValid():
             logging.info("valid sound")
             self.soundDuration = int(self.sound.Duration() * self.fps)

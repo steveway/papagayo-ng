@@ -37,6 +37,7 @@ missing rather than dumping a raw traceback.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import re
 import shutil
@@ -296,6 +297,17 @@ def build_exe(cfg: dict, *, clean: bool, python: str) -> Path:
     for plugin in inc.get("plugins", []) or []:
         args.append(f"--enable-plugin={plugin}")
 
+    # Native decoder/playback libraries are loaded through ctypes at runtime,
+    # so static dependency analysis does not reliably include them.
+    for data_package in ("_soundfile_data", "_sounddevice_data"):
+        spec = importlib.util.find_spec(data_package)
+        if spec and spec.submodule_search_locations:
+            package_dir = Path(next(iter(spec.submodule_search_locations))).resolve()
+            args.append(f"--include-package={data_package}")
+            args.append(f"--include-data-dir={package_dir}={data_package}")
+        else:
+            info(f"warning: native audio data package not found, skipping: {data_package}")
+
     # Data directories (shipped inside the exe).
     for entry in inc.get("data_dirs", []) or []:
         src = ROOT / entry["source"]
@@ -534,7 +546,7 @@ def build_installer(cfg: dict, staging: Path, fragment: Path) -> Path:
     # Ensure the UI extension (WixUI_InstallDir) is available.
     ensure_wix_ui_extension(wix)
 
-    args: list[str] = [wix, "build", "-ext", "WixToolset.UI.wixext"]
+    args: list[str] = [wix, "build", "-arch", "x64", "-ext", "WixToolset.UI.wixext"]
     args += ["-o", str(msi_path)]
     # WIX v4 variables passed to the preprocessor. Each -d takes the next
     # token as "NAME=VALUE", so they are emitted as separate list elements.

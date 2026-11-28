@@ -1,19 +1,25 @@
 
 import argparse
 import ctypes
+import os
+import sys
 import tempfile
+
+# Windows GUI applications can start without stdout/stderr. Keep print() and
+# logging safe in that mode.
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w")
 from pathlib import Path
 
 from PySide6 import QtWidgets, QtCore
 
 import utilities
 import logging
-import os
 import platform
-import sys
 import traceback
 import papagayongrcc
-import logging
 from utilities import init_logging
 
 logger = logging.getLogger('papagayo')

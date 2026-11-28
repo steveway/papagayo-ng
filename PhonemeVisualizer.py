@@ -179,8 +179,8 @@ class PronunciationDialog(QMainWindow):
     def load_mouths(self):
         supported_imagetypes = QtGui.QImageReader.supportedImageFormats()
         mouth_dir = Path(path_utils.get_resource_path("rsrc", "mouths"))
-        for directory, dir_names, file_names in mouth_dir.walk():
-            self.process_mouth_dir(directory, file_names, supported_imagetypes)
+        for directory, dir_names, file_names in os.walk(mouth_dir):
+            self.process_mouth_dir(Path(directory), file_names, supported_imagetypes)
 
     def add_mouth(self, dir_name, names):
         bitmaps = {}

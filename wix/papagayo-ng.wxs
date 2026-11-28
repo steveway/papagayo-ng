@@ -72,7 +72,7 @@
 
     <!-- Install directory tree. The harvested PapagayoFiles component group
          is anchored at INSTALLDIR. -->
-    <StandardDirectory Id="ProgramFilesFolder">
+    <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLDIR" Name="$(var.ProductName)" />
     </StandardDirectory>
 
