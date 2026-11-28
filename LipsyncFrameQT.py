@@ -593,7 +593,8 @@ class LipsyncFrame:
             if file_path:
                 self.doc.open_audio(file_path)
             else:
-                break
+                self.doc = None
+                return
 
     def _open_audio_file(self, path):
         """Open an audio file, create a default voice, run recognition, and load any .trans file."""
@@ -673,6 +674,8 @@ class LipsyncFrame:
             self._open_audio_file(path)
         if self.doc is not None:
             self._post_load_setup(path)
+        else:
+            self._reset_document_ui()
 
     def on_save(self):
         if self.doc is None:
@@ -716,19 +719,22 @@ class LipsyncFrame:
         mw.action_zoom_out.setEnabled(enabled)
         mw.action_reset_zoom.setEnabled(enabled)
 
+    def _reset_document_ui(self):
+        self.main_window.waveform_view.first_update = True
+        self.main_window.waveform_view.set_document(None)
+        # clear voice controls
+        self.main_window.voice_name_input.clear()
+        self.main_window.text_edit.clear()
+        self.main_window.fps_input.clear()
+        self._set_doc_widgets_enabled(False)
+
     def on_close(self):
         if self.doc is not None:
             self.close_doc_ok()
             self.config.set_fps(str(self.doc.fps))
             del self.doc
         self.doc = None
-        self.main_window.waveform_view.first_update = True
-        self.main_window.waveform_view.set_document(self.doc)
-        # clear voice controls
-        self.main_window.voice_name_input.clear()
-        self.main_window.text_edit.clear()
-        self.main_window.fps_input.clear()
-        self._set_doc_widgets_enabled(False)
+        self._reset_document_ui()
 
     def on_quit(self, event=None):
         self.on_close()
