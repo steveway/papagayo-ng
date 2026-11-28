@@ -592,12 +592,19 @@ class LipsyncFrame:
                 audio_extensions)[0]
             if file_path:
                 self.doc.open_audio(file_path)
+            else:
+                self.doc = None
+                return
 
     def _open_audio_file(self, path):
         """Open an audio file, create a default voice, run recognition, and load any .trans file."""
         self.doc.fps = self.config.get_fps()
         self.doc.open_audio(path)
         if self.doc.sound is None:
+            detail = getattr(self.doc, "sound_error", "") or self.translator.translate(
+                "LipsyncFrame", "The audio format or audio decoder is not supported on this system.")
+            self.show_error_dialog(self.translator.translate(
+                "LipsyncFrame", "Could not load the audio file.\n\n{}").format(detail))
             self.doc = None
             return
         if len(self.doc.project_node.children) < 1:
@@ -667,6 +674,8 @@ class LipsyncFrame:
             self._open_audio_file(path)
         if self.doc is not None:
             self._post_load_setup(path)
+        else:
+            self._reset_document_ui()
 
     def on_save(self):
         if self.doc is None:
@@ -703,12 +712,22 @@ class LipsyncFrame:
         mw.volume_slider.setEnabled(enabled)
         mw.action_save.setEnabled(enabled)
         mw.action_save_as.setEnabled(enabled)
-        mw.menu_edit.setEnabled(enabled)
+        mw.menu_edit.setEnabled(True)  # Preferences must remain available without a document.
+        mw.action_cut.setEnabled(enabled)
         mw.action_play.setEnabled(enabled)
         mw.action_stop.setEnabled(enabled)
         mw.action_zoom_in.setEnabled(enabled)
         mw.action_zoom_out.setEnabled(enabled)
         mw.action_reset_zoom.setEnabled(enabled)
+
+    def _reset_document_ui(self):
+        self.main_window.waveform_view.first_update = True
+        self.main_window.waveform_view.set_document(None)
+        # clear voice controls
+        self.main_window.voice_name_input.clear()
+        self.main_window.text_edit.clear()
+        self.main_window.fps_input.clear()
+        self._set_doc_widgets_enabled(False)
 
     def on_close(self):
         if self.doc is not None:
@@ -716,13 +735,7 @@ class LipsyncFrame:
             self.config.set_fps(str(self.doc.fps))
             del self.doc
         self.doc = None
-        self.main_window.waveform_view.first_update = True
-        self.main_window.waveform_view.set_document(self.doc)
-        # clear voice controls
-        self.main_window.voice_name_input.clear()
-        self.main_window.text_edit.clear()
-        self.main_window.fps_input.clear()
-        self._set_doc_widgets_enabled(False)
+        self._reset_document_ui()
 
     def on_quit(self, event=None):
         self.on_close()
@@ -752,7 +765,13 @@ class LipsyncFrame:
             self.main_window.action_play.setEnabled(False)
             self.main_window.action_stop.setEnabled(True)
             self.doc.sound.set_cur_time(0)
-            self.doc.sound.play(False)
+            if not self.doc.sound.play(False):
+                self.main_window.action_play.setEnabled(True)
+                self.main_window.action_stop.setEnabled(False)
+                detail = getattr(self.doc.sound, "output_error", "") or self.translator.translate(
+                    "LipsyncFrame", "No usable audio output device was found.")
+                self.main_window.statusbar.showMessage(detail, 8000)
+                return
             # self.doc.sound.play_segment(0, self.doc.sound.Duration())
             self.timer = QtCore.QTimer()
             self.main_window.waveform_view.temp_play_marker.setVisible(True)
