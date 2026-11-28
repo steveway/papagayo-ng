@@ -592,6 +592,8 @@ class LipsyncFrame:
                 audio_extensions)[0]
             if file_path:
                 self.doc.open_audio(file_path)
+            else:
+                break
 
     def _open_audio_file(self, path):
         """Open an audio file, create a default voice, run recognition, and load any .trans file."""

@@ -280,7 +280,7 @@ class WaveformView(QtWidgets.QGraphicsView):
         if not possible_item:
             self._select_object(None)
             self._populate_tag_panel(None)
-            self.is_scrubbing = True
+            self.is_scrubbing = self.doc is not None and self.doc.sound is not None
         else:
             widget = possible_item.widget()
             self._select_object(widget)
