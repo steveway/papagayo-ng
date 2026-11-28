@@ -1,6 +1,10 @@
 import logging
+import time
 
 import numpy as np
+
+
+OUTPUT_RETRY_DELAY = 5.0
 
 
 class SoundPlayer:
@@ -9,6 +13,7 @@ class SoundPlayer:
         self.stream = None
         self.stream_started = False
         self.output_error = None
+        self.next_output_retry = 0.0
         self.playing = False
         try:
             import soundfile as sf
@@ -39,14 +44,20 @@ class SoundPlayer:
         self.stream = None
         self.stream_started = False
 
-    def _get_stream(self):
+    def _record_output_error(self, exc):
+        self.output_error = f"Audio playback is unavailable: {exc}"
+        self.next_output_retry = time.monotonic() + OUTPUT_RETRY_DELAY
+        logging.warning("%s", self.output_error)
+
+    def _get_stream(self, force_retry=False):
         if self.stream is not None:
             return self.stream
+        if not force_retry and time.monotonic() < self.next_output_retry:
+            return None
         try:
             import sounddevice as sd
         except Exception as exc:
-            self.output_error = f"Audio playback is unavailable: {exc}"
-            logging.warning("%s", self.output_error)
+            self._record_output_error(exc)
             return None
         try:
             self.stream = sd.OutputStream(
@@ -56,13 +67,12 @@ class SoundPlayer:
                 blocksize=int(self.samplerate / self.fps),
             )
         except Exception as exc:
-            self.output_error = f"Audio playback is unavailable: {exc}"
-            logging.warning("%s", self.output_error)
+            self._record_output_error(exc)
             return None
         return self.stream
 
-    def _start_output(self):
-        stream = self._get_stream()
+    def _start_output(self, force_retry=False):
+        stream = self._get_stream(force_retry)
         if stream is None:
             return False
         if not self.stream_started:
@@ -70,8 +80,7 @@ class SoundPlayer:
                 stream.start()
                 self.stream_started = True
             except Exception as exc:
-                self.output_error = f"Audio playback is unavailable: {exc}"
-                logging.warning("%s", self.output_error)
+                self._record_output_error(exc)
                 self._close_stream()
                 return False
         return True
@@ -81,7 +90,7 @@ class SoundPlayer:
         was_started = self.stream_started
         self._close_stream()
         if was_started:
-            self._start_output()
+            self._start_output(force_retry=True)
 
     def callback(self, outdata, frames, time, status):
         if self.playing:
@@ -112,7 +121,7 @@ class SoundPlayer:
         return True
 
     def play(self, arg):
-        if not self._start_output():
+        if not self._start_output(force_retry=True):
             return False
         self.current_frame = 0
         self.play_only_segment = False
